@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Menu, X } from 'lucide-react';
-import { LOGO_IMAGE } from '../data/cafeData';
+import { HEADER_LOGO_IMAGE } from '../data/cafeData';
 import type { CloudMemberPass } from '../lib/tribePassService';
 import { SafeImage } from './SafeImage';
 
@@ -51,10 +51,10 @@ export function Header({ activePage, memberPass, onNavigate }: HeaderProps) {
           className="shrink-0 cursor-pointer flex items-center py-1"
         >
           <SafeImage
-            src={LOGO_IMAGE.src}
-            alt="The Tribe"
+            src={HEADER_LOGO_IMAGE.src}
+            alt={HEADER_LOGO_IMAGE.alt}
             fallbackLabel="The Tribe"
-            className="h-10 sm:h-11 w-auto object-contain"
+            className="h-6 sm:h-7 w-auto object-contain"
           />
         </button>
 

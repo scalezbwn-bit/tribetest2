@@ -344,7 +344,7 @@ export default function App() {
 
         {activePage === 'home' && (
           <>
-            {/* Section 1: Storefront Hero with Official PNG Logo */}
+            {/* Section 1: Storefront Hero with Dot-Matrix Logo */}
             <section className="max-w-[1200px] mx-auto px-4 sm:px-6 lg:px-8 pt-10 pb-10 lg:pt-14 lg:pb-12">
               <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-stretch">
                 <div className="lg:col-span-6 flex flex-col justify-center items-start space-y-5 py-2">
@@ -355,7 +355,7 @@ export default function App() {
                       src={LOGO_IMAGE.src}
                       alt={LOGO_IMAGE.alt}
                       fallbackLabel="The Tribe"
-                      className="w-44 sm:w-52 h-auto object-contain"
+                      className="w-64 sm:w-80 h-auto object-contain"
                     />
                   </div>
 

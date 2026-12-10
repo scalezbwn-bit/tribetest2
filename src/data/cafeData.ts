@@ -50,8 +50,13 @@ export interface MerchItem {
 }
 
 export const LOGO_IMAGE = {
-  src: '/assets/tribe-logo.png',
-  alt: 'The Tribe | Eat. Vibe. Belong. official brand logo',
+  src: '/assets/tribe-logo.svg',
+  alt: 'The Tribe | Eat. Vibe. Belong. dot-matrix logo',
+};
+
+export const HEADER_LOGO_IMAGE = {
+  src: '/assets/tribe-logo-header.svg',
+  alt: 'The Tribe',
 };
 
 export const HERO_IMAGE = {

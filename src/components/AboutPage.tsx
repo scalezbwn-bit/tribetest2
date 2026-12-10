@@ -41,7 +41,7 @@ export function AboutPage({ onBackHome }: AboutPageProps) {
               src={LOGO_IMAGE.src}
               alt={LOGO_IMAGE.alt}
               fallbackLabel="The Tribe | Eat. Vibe. Belong."
-              className="w-full max-w-[260px] h-auto object-contain"
+              className="w-full max-w-[320px] h-auto object-contain"
             />
           </div>
         </div>
