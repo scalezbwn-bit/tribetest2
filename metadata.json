@@ -1,0 +1,6 @@
+{
+  "name": "XYZ Cafe",
+  "description": "Specialty coffee bar, small-batch roastery, and daily laminated pastry bakery.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

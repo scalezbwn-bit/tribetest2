@@ -1,0 +1,244 @@
+{
+  "entities": {
+    "AdminUser": {
+      "title": "AdminUser",
+      "description": "Authorized cafe counter staff or owner granted administrative token-issuing privileges.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "Firebase Auth UID of the staff member.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "role": {
+          "type": "string",
+          "enum": ["owner", "staff"],
+          "description": "Staff role inside The Tribe Counter Console."
+        },
+        "label": {
+          "type": "string",
+          "description": "Display label for the staff member.",
+          "minLength": 2,
+          "maxLength": 60
+        },
+        "addedBy": {
+          "type": "string",
+          "description": "UID of the admin who added this record.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when admin access was granted."
+        }
+      },
+      "required": ["uid", "role", "label", "addedBy", "createdAt"]
+    },
+    "MemberPass": {
+      "title": "MemberPass",
+      "description": "Persistent cross-device Tribe Pass and reward token balance for an individual signed-in member.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "Immutable Firebase Auth UID owning this Tribe Pass.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "memberId": {
+          "type": "string",
+          "description": "Human-readable pass code shown at the cafe counter (TRB-7131-XXXX).",
+          "minLength": 10,
+          "maxLength": 20,
+          "pattern": "^TRB-7131-[A-Z0-9]{4,8}$"
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Member display name shown on the pass.",
+          "minLength": 2,
+          "maxLength": 60
+        },
+        "balance": {
+          "type": "integer",
+          "description": "Current available TR!BE Token balance."
+        },
+        "lifetimeEarned": {
+          "type": "integer",
+          "description": "Cumulative TR!BE Tokens earned across all cafe visits."
+        },
+        "lifetimeRedeemed": {
+          "type": "integer",
+          "description": "Cumulative TR!BE Tokens redeemed for upcoming merchandise."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the Tribe Pass was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of the latest update to the pass."
+        }
+      },
+      "required": [
+        "uid",
+        "memberId",
+        "displayName",
+        "balance",
+        "lifetimeEarned",
+        "lifetimeRedeemed",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "MemberPrivateContact": {
+      "title": "MemberPrivateContact",
+      "description": "Isolated PII sub-document holding the member's verified email and optional WhatsApp phone number.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "Owner Firebase Auth UID.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "description": "Member's email address from Google Sign-In.",
+          "minLength": 3,
+          "maxLength": 120
+        },
+        "phone": {
+          "type": "string",
+          "description": "Optional WhatsApp / phone number for cafe order linking.",
+          "minLength": 0,
+          "maxLength": 20
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of the latest contact update."
+        }
+      },
+      "required": ["uid", "email", "phone", "updatedAt"]
+    },
+    "TokenTransaction": {
+      "title": "TokenTransaction",
+      "description": "Immutable passbook entry recording earned or bonus TR!BE Tokens for a member pass.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Transaction document ID.",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "uid": {
+          "type": "string",
+          "description": "Owner UID matching parent member pass.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "title": {
+          "type": "string",
+          "description": "Human-readable description of the bill or bonus.",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "category": {
+          "type": "string",
+          "enum": ["bonus", "dine-in", "call-order", "reservation", "redemption"],
+          "description": "Category of the token activity."
+        },
+        "delta": {
+          "type": "integer",
+          "description": "Token change amount."
+        },
+        "reference": {
+          "type": "string",
+          "description": "Receipt number or reference code.",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "awardedBy": {
+          "type": "string",
+          "description": "UID of staff/admin or system onboarding UID.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of transaction creation."
+        }
+      },
+      "required": ["id", "uid", "title", "category", "delta", "reference", "awardedBy", "createdAt"]
+    },
+    "CafePaymentConfig": {
+      "title": "CafePaymentConfig",
+      "description": "Publicly readable cafe UPI payment configuration managed exclusively by cafe admins for generating dynamic billing QR codes.",
+      "type": "object",
+      "properties": {
+        "upiId": {
+          "type": "string",
+          "description": "Official merchant UPI VPA for The Tribe.",
+          "minLength": 5,
+          "maxLength": 100,
+          "pattern": "^[a-zA-Z0-9._\\-]+@[a-zA-Z0-9]+$"
+        },
+        "payeeName": {
+          "type": "string",
+          "description": "Merchant payee name shown in UPI apps.",
+          "minLength": 2,
+          "maxLength": 60
+        },
+        "updatedBy": {
+          "type": "string",
+          "description": "UID of admin who saved the UPI configuration.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of the latest update."
+        }
+      },
+      "required": ["upiId", "payeeName", "updatedBy", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/admins/{adminUid}": {
+      "schema": { "$ref": "#/entities/AdminUser" },
+      "description": "Cafe counter staff/owner roles authorized to credit reward tokens."
+    },
+    "/memberPasses/{uid}": {
+      "schema": { "$ref": "#/entities/MemberPass" },
+      "description": "Individual cross-device Tribe Pass documents keyed by member UID."
+    },
+    "/memberPasses/{uid}/private/{docId}": {
+      "schema": { "$ref": "#/entities/MemberPrivateContact" },
+      "description": "Isolated PII document ('contact') for email and phone number."
+    },
+    "/memberPasses/{uid}/transactions/{txId}": {
+      "schema": { "$ref": "#/entities/TokenTransaction" },
+      "description": "Immutable token activity ledger subcollection per member pass."
+    },
+    "/cafeConfig/{configId}": {
+      "schema": { "$ref": "#/entities/CafePaymentConfig" },
+      "description": "Public storefront configuration documents such as merchant UPI QR settings."
+    }
+  }
+}

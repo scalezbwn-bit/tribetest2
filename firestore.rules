@@ -1,0 +1,288 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // 1. Global Safety Net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // 2. Hardened Global Helpers
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(uid) {
+      return isSignedIn() && request.auth.uid == uid;
+    }
+
+    function isAdmin() {
+      return isVerified() && (
+        request.auth.token.email == 'shamimkhan66051@gmail.com' ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidTxId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 64 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    // 3. Entity Validation Blueprints (synchronized with firebase-blueprint.json)
+    function isValidAdminUser(data) {
+      return data.keys().hasAll(['uid', 'role', 'label', 'addedBy', 'createdAt']) &&
+        data.keys().hasOnly(['uid', 'role', 'label', 'addedBy', 'createdAt']) &&
+        isValidId(data.uid) &&
+        data.role in ['owner', 'staff'] &&
+        data.label is string && data.label.size() >= 2 && data.label.size() <= 60 &&
+        isValidId(data.addedBy) &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidMemberPass(data) {
+      return data.keys().hasAll([
+          'uid',
+          'memberId',
+          'displayName',
+          'balance',
+          'lifetimeEarned',
+          'lifetimeRedeemed',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'uid',
+          'memberId',
+          'displayName',
+          'balance',
+          'lifetimeEarned',
+          'lifetimeRedeemed',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        isValidId(data.uid) &&
+        data.memberId is string &&
+        data.memberId.size() >= 10 &&
+        data.memberId.size() <= 20 &&
+        data.memberId.matches('^TRB-7131-[A-Z0-9]{4,8}$') &&
+        data.displayName is string &&
+        data.displayName.size() >= 2 &&
+        data.displayName.size() <= 60 &&
+        data.balance is int &&
+        data.balance >= 0 &&
+        data.balance <= 1000000 &&
+        data.lifetimeEarned is int &&
+        data.lifetimeEarned >= 0 &&
+        data.lifetimeEarned <= 1000000 &&
+        data.lifetimeRedeemed is int &&
+        data.lifetimeRedeemed >= 0 &&
+        data.lifetimeRedeemed <= 1000000 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidPrivateContact(data) {
+      return data.keys().hasAll(['uid', 'email', 'phone', 'updatedAt']) &&
+        data.keys().hasOnly(['uid', 'email', 'phone', 'updatedAt']) &&
+        isValidId(data.uid) &&
+        data.email is string &&
+        data.email.size() >= 3 &&
+        data.email.size() <= 120 &&
+        data.phone is string &&
+        data.phone.size() <= 20 &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidTransaction(data) {
+      return data.keys().hasAll([
+          'id',
+          'uid',
+          'title',
+          'category',
+          'delta',
+          'reference',
+          'awardedBy',
+          'createdAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id',
+          'uid',
+          'title',
+          'category',
+          'delta',
+          'reference',
+          'awardedBy',
+          'createdAt'
+        ]) &&
+        isValidTxId(data.id) &&
+        isValidId(data.uid) &&
+        data.title is string &&
+        data.title.size() >= 2 &&
+        data.title.size() <= 120 &&
+        data.category in ['bonus', 'dine-in', 'call-order', 'reservation', 'redemption'] &&
+        data.delta is int &&
+        data.delta >= -10000 &&
+        data.delta <= 10000 &&
+        data.reference is string &&
+        data.reference.size() >= 1 &&
+        data.reference.size() <= 40 &&
+        isValidId(data.awardedBy) &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidCafePaymentConfig(data) {
+      return data.keys().hasAll(['upiId', 'payeeName', 'updatedBy', 'updatedAt']) &&
+        data.keys().hasOnly(['upiId', 'payeeName', 'updatedBy', 'updatedAt']) &&
+        data.upiId is string &&
+        data.upiId.size() >= 5 &&
+        data.upiId.size() <= 100 &&
+        data.upiId.matches('^[a-zA-Z0-9._\\-]+@[a-zA-Z0-9]+$') &&
+        data.payeeName is string &&
+        data.payeeName.size() >= 2 &&
+        data.payeeName.size() <= 60 &&
+        isValidId(data.updatedBy) &&
+        data.updatedAt is timestamp;
+    }
+
+    // 4. Collection Rules
+    match /admins/{adminUid} {
+      allow get: if isValidId(adminUid) && (isOwner(adminUid) || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isVerified() &&
+        isValidId(adminUid) &&
+        isValidAdminUser(incoming()) &&
+        incoming().uid == adminUid &&
+        incoming().addedBy == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        isAdmin();
+      allow update: if isVerified() &&
+        isValidId(adminUid) &&
+        isValidAdminUser(incoming()) &&
+        incoming().uid == existing().uid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['role', 'label']) &&
+        isAdmin();
+      allow delete: if isValidId(adminUid) && isAdmin();
+    }
+
+    match /cafeConfig/{configId} {
+      allow get: if isValidId(configId) && configId == 'payment';
+      allow list: if false;
+      allow create, update: if isVerified() &&
+        isValidId(configId) &&
+        configId == 'payment' &&
+        isValidCafePaymentConfig(incoming()) &&
+        incoming().updatedBy == request.auth.uid &&
+        incoming().updatedAt == request.time &&
+        isAdmin();
+      allow delete: if isValidId(configId) && isAdmin();
+    }
+
+    match /memberPasses/{uid} {
+      allow get: if isValidId(uid) && (isOwner(uid) || isAdmin());
+      allow list: if (isSignedIn() && resource.data.uid == request.auth.uid) || isAdmin();
+
+      allow create: if isVerified() &&
+        isValidId(uid) &&
+        isOwner(uid) &&
+        isValidMemberPass(incoming()) &&
+        incoming().uid == uid &&
+        incoming().balance == 50 &&
+        incoming().lifetimeEarned == 50 &&
+        incoming().lifetimeRedeemed == 0 &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+
+      allow update: if isVerified() &&
+        isValidId(uid) &&
+        isValidMemberPass(incoming()) &&
+        incoming().uid == existing().uid &&
+        incoming().memberId == existing().memberId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time && (
+          (isOwner(uid) &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'updatedAt'])
+          ) ||
+          (isAdmin() &&
+            incoming().lifetimeEarned >= existing().lifetimeEarned &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'displayName',
+              'balance',
+              'lifetimeEarned',
+              'lifetimeRedeemed',
+              'updatedAt'
+            ])
+          )
+        );
+
+      allow delete: if isValidId(uid) && isAdmin();
+
+      // PII Subcollection (strictly isolated)
+      match /private/{docId} {
+        allow get: if isValidId(uid) && docId == 'contact' && (isOwner(uid) || isAdmin());
+        allow list: if false;
+        allow create: if isVerified() &&
+          isValidId(uid) &&
+          docId == 'contact' &&
+          isValidPrivateContact(incoming()) &&
+          incoming().uid == uid &&
+          incoming().updatedAt == request.time &&
+          (isOwner(uid) || isAdmin()) &&
+          existsAfter(/databases/$(database)/documents/memberPasses/$(uid));
+        allow update: if isVerified() &&
+          isValidId(uid) &&
+          docId == 'contact' &&
+          isValidPrivateContact(incoming()) &&
+          incoming().uid == existing().uid &&
+          incoming().updatedAt == request.time &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['email', 'phone', 'updatedAt']) &&
+          (isOwner(uid) || isAdmin());
+        allow delete: if isValidId(uid) && isAdmin();
+      }
+
+      // Immutable Token Activity Ledger Subcollection
+      match /transactions/{txId} {
+        allow get: if isValidId(uid) && isValidTxId(txId) && (isOwner(uid) || isAdmin());
+        allow list: if isValidId(uid) && (isOwner(uid) || isAdmin());
+
+        allow create: if isVerified() &&
+          isValidId(uid) &&
+          isValidTxId(txId) &&
+          isValidTransaction(incoming()) &&
+          incoming().id == txId &&
+          incoming().uid == uid &&
+          incoming().createdAt == request.time && (
+            (isOwner(uid) &&
+              txId == 'welcome' &&
+              incoming().category == 'bonus' &&
+              incoming().delta == 50 &&
+              incoming().reference == 'WELCOME-50' &&
+              incoming().awardedBy == uid &&
+              existsAfter(/databases/$(database)/documents/memberPasses/$(uid))
+            ) ||
+            (isAdmin() &&
+              incoming().awardedBy == request.auth.uid &&
+              existsAfter(/databases/$(database)/documents/memberPasses/$(uid))
+            )
+          );
+
+        allow update, delete: if false;
+      }
+    }
+  }
+}
